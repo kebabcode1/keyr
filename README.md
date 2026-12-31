@@ -82,3 +82,7 @@ Settings, personas and unfinished sessions are stored on your computer in `%LOCA
 ```
 
 [CLAUDE.md](CLAUDE.md) describes how the code is organized.
+
+## License
+
+[MIT](LICENSE)
