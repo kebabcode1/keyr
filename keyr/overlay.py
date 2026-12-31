@@ -424,7 +424,7 @@ class KeyrBridge:
             sub = f"{round(self.config.wpm)} WPM"
         elif ev.kind == "refocus":
             title = ev.detail
-            sub = f"Typing resumes there · {self.config.stop_label} to stop"
+            sub = f"Typing continues there · {self.config.stop_label} to stop"
         elif ev.kind == "focus_lost":
             title = "Paused (window changed)"
             sub = f"Return to your document and press {pause_key}"

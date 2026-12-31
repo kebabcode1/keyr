@@ -930,6 +930,33 @@ class HumanTypingEngine:
                 )
             time.sleep(0.025)
 
+    def _lock_target(self, s: _Session) -> bool:
+        """Lock onto the focused window, waiting while it is Keyr's own. False if stopped."""
+        self._locked_hwnd = 0
+        asked = False
+        candidate, since = 0, 0.0
+        while True:
+            self._poll_hotkeys(s)
+            if self._stop_event.is_set():
+                return False
+            if self._locked_hwnd:
+                return True  # chosen by resuming with the hotkey
+            hwnd, title = self._backend.get_foreground_window()
+            if self._pause_event.is_set() or not hwnd or self._backend.is_own_window(hwnd):
+                candidate = 0
+                if not asked and not self._pause_event.is_set():
+                    asked = True
+                    self._report(s, "refocus", detail="Click your document to start")
+            else:
+                now = time.perf_counter()
+                if hwnd != candidate:
+                    candidate, since = hwnd, now
+                # After asking, allow a moment to place the cursor or pass other windows
+                if not asked or now - since >= 1.0:
+                    self._lock_window(s, hwnd, title)
+                    return True
+            time.sleep(0.025)
+
     def _type_all(self, s: _Session) -> None:
         char_rate, word_rate = effective_typo_rates(s.config)
         while True:
@@ -981,7 +1008,9 @@ class HumanTypingEngine:
                 self._report(s, "stopped", detail="Cancelled during countdown")
                 return
 
-            self._lock_window(s, *self._backend.get_foreground_window())
+            if not self._lock_target(s):
+                self._report(s, "stopped", detail="Stopped before typing started")
+                return
             s.started_at = time.perf_counter()
             self._report(s, "window_locked", detail=f"Locked to: {self._locked_title}")
 

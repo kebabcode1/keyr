@@ -252,6 +252,8 @@ def run(desktop: Desktop, text: str, config: TypingConfig, seed: int = 0, start:
         desktop.clock.sleep(seconds)
         while pending and pending[0][0] <= desktop.clock.now:
             engine.set_paused(pending.pop(0)[1])
+        if desktop.clock.now > 3600:  # nothing will happen any more; fail rather than hang
+            engine.stop()
 
     with mock.patch.object(
         typing_engine, "time", SimpleNamespace(perf_counter=desktop.clock.perf_counter, sleep=sleep)
@@ -402,6 +404,45 @@ class TestPauseButton(unittest.TestCase):
         desktop.presses = [(7.0, F8)]
         run(desktop, SAMPLE, fast_config(typo_enabled=False), clicks=[(2.0, True), (4.0, False)])
         self.assertEqual(desktop.doc.text + desktop.windows[OTHER].text, SAMPLE)
+
+
+class TestCountdown(unittest.TestCase):
+    """The countdown can end while Keyr's own window still has focus."""
+
+    def start(self, focus: list, presses: list = (), clicks: list = ()) -> tuple[Desktop, list]:
+        desktop = Desktop(Clock())
+        desktop.focus = [(0.0, KEYR), *focus]
+        desktop.presses = list(presses)
+        events = run(desktop, SAMPLE, fast_config(start_delay=2.0), clicks=clicks)
+        self.assertEqual(desktop.windows[KEYR].text, "")
+        return desktop, [e for e in events if e.kind not in ("typing", "typo", "pause_beat", "countdown")]
+
+    def test_waits_for_a_document(self) -> None:
+        desktop, events = self.start([(6.0, DOC)])
+        self.assertEqual([e.kind for e in events], ["refocus", "window_locked", "completed"])
+        self.assertEqual(desktop.doc.text, SAMPLE)
+
+    def test_ignores_windows_passed_on_the_way(self) -> None:
+        desktop, _ = self.start([(6.0, OTHER), (6.5, DOC)])
+        self.assertEqual((desktop.windows[OTHER].text, desktop.doc.text), ("", SAMPLE))
+
+    def test_starts_at_once_if_a_document_is_focused(self) -> None:
+        _, events = self.start([(1.0, DOC)])
+        self.assertEqual([e.kind for e in events], ["window_locked", "completed"])
+
+    def test_can_be_stopped_while_waiting(self) -> None:
+        desktop, events = self.start([], presses=[(5.0, VK_ESCAPE)])
+        self.assertEqual([e.kind for e in events], ["refocus", "stopped"])
+        self.assertEqual(desktop.doc.text, "")
+
+    def test_paused_while_waiting(self) -> None:
+        # Visiting another window while paused doesn't make it the target
+        desktop, _ = self.start([(5.0, OTHER), (9.0, KEYR), (12.0, DOC)], clicks=[(4.0, True), (10.0, False)])
+        self.assertEqual((desktop.windows[OTHER].text, desktop.doc.text), ("", SAMPLE))
+
+    def test_hotkey_resume_while_waiting(self) -> None:
+        desktop, _ = self.start([(5.0, DOC)], presses=[(7.0, F8)], clicks=[(4.0, True)])
+        self.assertEqual(desktop.doc.text, SAMPLE)
 
 
 class TestHotkeys(unittest.TestCase):
