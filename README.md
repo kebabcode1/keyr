@@ -13,7 +13,13 @@ An autotyper for Windows that types your text into any window the way a person w
 - **Test run:** see how your settings feel in a preview before typing into a real document.
 - **Text formats:** optional handling for documents, chat apps and code editors, which change text as you type.
 
-## Getting started
+## Install
+
+Download `Keyr-Setup.exe` from the [latest release](https://github.com/kebabcode1/keyr/releases/latest) and run it. It installs for your user only, so it doesn't need administrator rights. To update, run the newer setup file; your settings are kept.
+
+To remove Keyr, use **Settings > Apps** in Windows. Your settings and saved text stay in `%LOCALAPPDATA%\Keyr`; delete that folder to remove them too.
+
+## Run from source
 
 You need Windows, Python and the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which Windows 11 already includes. Keyr is developed on Python 3.15.
 
@@ -78,10 +84,11 @@ Settings, personas and unfinished sessions are stored on your computer in `%LOCA
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests   # run the tests
-.venv\Scripts\pyinstaller.exe Keyr.spec                  # build dist\Keyr.exe
+.venv\Scripts\pyinstaller.exe Keyr.spec --noconfirm      # build the app in dist\Keyr
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" Keyr.iss   # pack it into dist\Keyr-Setup.exe
 ```
 
-`dist\Keyr.exe` is a single file with Python included, so it runs on PCs without Python.
+The installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php). Python is included in the app, so it runs on PCs without Python.
 
 Before building a release, compile PyInstaller's launcher yourself. The ready-made one is also used by a lot of malware, so antivirus tools are more likely to flag it by mistake. You need the Visual Studio C++ build tools. This is only needed once per virtualenv:
 
