@@ -625,6 +625,24 @@ class TestBridge(unittest.TestCase):
         self.assertEqual(again.persona_name, "Mine")
         self.assertEqual(again.delete_persona("Mine")["persona_name"], "Custom")
 
+    def test_minimize_keeps_typing_only_if_asked(self) -> None:
+        for running, keep, expected in (
+            (True, True, ["paused=True", "focus 7", "minimize", "paused=False"]),
+            (True, False, ["minimize"]),
+            (False, True, ["minimize"]),
+        ):
+            with self.subTest(running=running, keep=keep):
+                calls: list[str] = []
+                self.bridge._window = SimpleNamespace(minimize=lambda: calls.append("minimize"))
+                self.bridge._backend = SimpleNamespace(focus_window=lambda h: calls.append(f"focus {h}"))
+                self.bridge._engine = SimpleNamespace(
+                    is_running=running,
+                    target_hwnd=7,
+                    set_paused=lambda p: calls.append(f"paused={p}"),
+                )
+                self.bridge.minimize(keep)
+                self.assertEqual(calls, expected)
+
     def test_error_saves_a_checkpoint(self) -> None:
         self.bridge._active_text = SAMPLE
         self.bridge._on_engine_event(TypingEvent("error", 12, len(SAMPLE), detail="Error: x", stray_chars=2))

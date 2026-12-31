@@ -512,6 +512,11 @@ class HumanTypingEngine:
     def is_paused(self) -> bool:
         return self._pause_event.is_set()
 
+    @property
+    def target_hwnd(self) -> int:
+        """The window being typed into, or 0 if none has been chosen yet."""
+        return self._locked_hwnd
+
     def start(self, text: str, config: TypingConfig, start_index: int = 0) -> None:
         """Start typing ``text`` from ``start_index`` in a background worker thread."""
         with self._lock:

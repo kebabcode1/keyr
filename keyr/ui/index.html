@@ -166,6 +166,10 @@
     border-color: rgba(255, 255, 255, 0.08);
     color: var(--text);
   }
+  .icon-btn:disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
   .icon-btn.active {
     background: var(--control);
     border-color: rgba(255, 255, 255, 0.10);
@@ -914,6 +918,11 @@
           </svg>
         </button>
         <button class="cta hidden" id="doneBtn" style="height:26px;padding:0 12px;font-size:11.5px;" onclick="closeSettingsSheet()">Done</button>
+        <button class="icon-btn" id="minBtn" title="Minimize" onclick="minimizeWindow()">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M5 12h14"/>
+          </svg>
+        </button>
         <button class="icon-btn" id="closeBtn" title="Close" onclick="api.close_app()">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <path d="M18 6L6 18M6 6l12 12"/>
@@ -1120,6 +1129,11 @@
       <button class="cta-quiet" id="pillPauseBtn" onpointerdown="pressPause()" onclick="togglePause()">Pause</button>
       <button class="cta" id="pillStopBtn" style="height:31px;padding:0 14px;" onclick="stopOrBack()">Stop</button>
     </div>
+    <button class="icon-btn" id="pillMinBtn" onpointerdown="pressPause()" title="Minimize" onclick="minimizeWindow()">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M5 12h14"/>
+      </svg>
+    </button>
     <div class="pill-progress">
       <div class="pill-progress-fill" id="progressFill"></div>
     </div>
@@ -1699,6 +1713,12 @@
     pressedPause = justAutoPaused || document.getElementById("pillPauseBtn").textContent === "Pause";
   }
 
+  function minimizeWindow() {
+    const typing = pressedPause ?? document.getElementById("pillPauseBtn").textContent === "Pause";
+    pressedPause = null;
+    if (api) api.minimize(typing);
+  }
+
   function togglePause() {
     const pause = pressedPause ?? document.getElementById("pillPauseBtn").textContent === "Pause";
     pressedPause = null;
@@ -1735,6 +1755,8 @@
     const fill = document.getElementById("progressFill");
     const ring = document.getElementById("pillRing");
     const pauseBtn = document.getElementById("pillPauseBtn");
+    // Minimizing focuses whichever window is behind Keyr, which mustn't pick the document
+    document.getElementById("pillMinBtn").disabled = ev.kind === "countdown" || ev.kind === "refocus";
     const stopBtn = document.getElementById("pillStopBtn");
 
     if (typeof ev.pct === "number") {

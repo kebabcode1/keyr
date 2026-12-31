@@ -371,6 +371,20 @@ class KeyrBridge:
         if self._preview_engine is not None:
             self._preview_engine.stop()
 
+    def minimize(self, keep_typing: bool = False) -> None:
+        """Minimize Keyr. With ``keep_typing``, hand focus back so typing carries on."""
+        if self._window is None:
+            return
+        target = self._engine.target_hwnd
+        keep_typing = bool(keep_typing and self._engine.is_running and target)
+        if keep_typing:
+            self._engine.set_paused(True)
+            # Only allowed while Keyr still has focus, so before minimizing
+            self._backend.focus_window(target)
+        self._window.minimize()
+        if keep_typing:
+            self._engine.set_paused(False)
+
     def close_app(self) -> None:
         self.stop_preview()
         if self._engine.is_running:
