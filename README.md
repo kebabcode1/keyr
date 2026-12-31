@@ -81,6 +81,15 @@ Settings, personas and unfinished sessions are stored on your computer in `%LOCA
 .venv\Scripts\pyinstaller.exe Keyr.spec                  # build dist\Keyr.exe
 ```
 
+`dist\Keyr.exe` is a single file with Python included, so it runs on PCs without Python.
+
+Before building a release, compile PyInstaller's launcher yourself. The ready-made one is also used by a lot of malware, so antivirus tools are more likely to flag it by mistake. You need the Visual Studio C++ build tools. This is only needed once per virtualenv:
+
+```powershell
+$env:PYINSTALLER_COMPILE_BOOTLOADER = "1"
+.venv\Scripts\python.exe -m pip install --force-reinstall --no-deps --no-cache-dir --no-binary pyinstaller pyinstaller==6.22.3
+```
+
 [CLAUDE.md](CLAUDE.md) describes how the code is organized.
 
 ## License
