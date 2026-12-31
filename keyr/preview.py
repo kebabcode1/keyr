@@ -56,6 +56,12 @@ class PreviewKeyboard:
     def get_foreground_window(self) -> tuple[int, str]:
         return (1, "Keyr test run")
 
+    def is_own_window(self, hwnd: int) -> bool:
+        return False
+
+    def focus_window(self, hwnd: int) -> None:
+        """Nothing to focus: the buffer is always the target."""
+
     def is_key_down(self, vk_code: int) -> bool:
         return self._real.is_key_down(vk_code)
 

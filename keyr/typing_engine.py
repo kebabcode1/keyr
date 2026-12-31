@@ -497,6 +497,7 @@ class HumanTypingEngine:
         self._thread: threading.Thread | None = None
         self._stop_event = threading.Event()
         self._pause_event = threading.Event()  # set == paused
+        self._returning = False  # resumed from our own window; go back to the document first
         self._lock = threading.Lock()
 
         self._locked_hwnd: int = 0
@@ -518,6 +519,7 @@ class HumanTypingEngine:
                 return
             self._stop_event.clear()
             self._pause_event.clear()
+            self._returning = False
             self._locked_hwnd = 0
             self._locked_title = ""
             self._running = True
@@ -531,14 +533,19 @@ class HumanTypingEngine:
         )
         self._thread.start()
 
-    def toggle_pause(self) -> None:
-        """Toggle pause/resume from the UI."""
+    def set_paused(self, paused: bool) -> None:
+        """Pause or resume from the UI.
+
+        Clicking the UI takes focus from the document, so resuming returns there first.
+        """
         if not self._running:
             return
-        if self._pause_event.is_set():
-            self._pause_event.clear()
-        else:
+        if paused:
+            self._returning = False
             self._pause_event.set()
+        elif self._pause_event.is_set():
+            self._returning = True
+            self._pause_event.clear()
 
     def stop(self) -> None:
         """Request immediate stop."""
@@ -573,10 +580,15 @@ class HumanTypingEngine:
         for vk in s.hotkeys.poll():
             if vk != s.pause_vk:
                 self._stop_event.set()
-            elif self._pause_event.is_set():
+            elif self._pause_event.is_set() or self._returning:
                 hwnd, title = self._backend.get_foreground_window()
+                if self._backend.is_own_window(hwnd):
+                    self._returning = True  # never type into Keyr itself
+                    self._pause_event.clear()
+                    continue
                 if hwnd and hwnd != self._locked_hwnd:
                     self._lock_window(s, hwnd, title)
+                self._returning = False
                 self._pause_event.clear()
                 self._report(s, "resumed", detail="Resumed")
             else:
@@ -600,10 +612,15 @@ class HumanTypingEngine:
         )
 
     def _focus_ok(self, s: _Session) -> bool:
-        """Pause and return False if the focus guard is on and the window changed."""
-        if not s.config.focus_guard or self._in_target_window():
+        """Pause and return False if the window changed and we shouldn't type into it.
+
+        That is any other window with the focus guard on, and always Keyr's own.
+        """
+        if self._in_target_window():
             return True
-        _, title = self._backend.get_foreground_window()
+        hwnd, title = self._backend.get_foreground_window()
+        if not s.config.focus_guard and not self._backend.is_own_window(hwnd):
+            return True
         self._pause_event.set()
         self._report(s, "focus_lost", detail=f"Switched to: {title or 'Another window'}")
         return False
@@ -611,7 +628,7 @@ class HumanTypingEngine:
     def _checkpoint(self, s: _Session) -> None:
         """Raise ``_Interrupted`` if a stop or pause was requested."""
         self._poll_hotkeys(s)
-        if self._stop_event.is_set() or self._pause_event.is_set():
+        if self._stop_event.is_set() or self._pause_event.is_set() or self._returning:
             raise _Interrupted
 
     def _before_key(self, s: _Session) -> None:
@@ -633,6 +650,26 @@ class HumanTypingEngine:
     def _wait_while_paused(self, s: _Session) -> None:
         began = time.perf_counter()
         while self._pause_event.is_set() and not self._stop_event.is_set():
+            self._poll_hotkeys(s)
+            time.sleep(0.025)
+        s.idle_seconds += time.perf_counter() - began
+        s.warmup_left = 2
+
+    def _return_to_target(self, s: _Session) -> None:
+        """After a resume from the UI, get back to the document before typing."""
+        began = time.perf_counter()
+        if not self._in_target_window():
+            self._backend.focus_window(self._locked_hwnd)
+        asked = False
+        while self._returning and not (self._stop_event.is_set() or self._pause_event.is_set()):
+            if self._in_target_window():
+                time.sleep(0.15)  # let the app put the cursor back
+                self._returning = False
+                self._report(s, "resumed", detail="Resumed")
+                break
+            if not asked and time.perf_counter() - began > 0.5:
+                asked = True
+                self._report(s, "refocus", detail="Click your document to continue")
             self._poll_hotkeys(s)
             time.sleep(0.025)
         s.idle_seconds += time.perf_counter() - began
@@ -904,6 +941,9 @@ class HumanTypingEngine:
                     return
                 if self._pause_event.is_set():
                     self._wait_while_paused(s)
+                    continue
+                if self._returning:
+                    self._return_to_target(s)
                     continue
                 if not self._focus_ok(s):
                     continue

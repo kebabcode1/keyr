@@ -974,7 +974,7 @@
             <div class="pill-sub" id="previewSub"></div>
           </div>
           <div class="footer-actions">
-            <button class="cta-quiet" id="previewPauseBtn" onclick="api.toggle_preview_pause()">Pause</button>
+            <button class="cta-quiet" id="previewPauseBtn" onclick="api.set_preview_paused(this.textContent === 'Pause')">Pause</button>
             <button class="cta" id="previewStopBtn" onclick="stopOrClosePreview()">Stop</button>
           </div>
         </div>
@@ -1117,7 +1117,7 @@
       <button class="cta" style="height:31px;padding:0 14px;" onclick="startTyping()">Start</button>
     </div>
     <div class="pill-actions hidden" id="pillRunActions">
-      <button class="cta-quiet" id="pillPauseBtn" onclick="togglePause()">Pause</button>
+      <button class="cta-quiet" id="pillPauseBtn" onpointerdown="pressPause()" onclick="togglePause()">Pause</button>
       <button class="cta" id="pillStopBtn" style="height:31px;padding:0 14px;" onclick="stopOrBack()">Stop</button>
     </div>
     <div class="pill-progress">
@@ -1689,8 +1689,20 @@
     else if (["completed", "stopped", "error"].includes(ev.kind)) setPreviewRunning(false);
   }
 
+  // Pressing Pause moves focus to Keyr, which can trigger auto-pause and turn the
+  // button into Resume before the click lands. Go by what it said when pressed.
+  let pressedPause = null;
+  let autoPausedAt = -Infinity;
+
+  function pressPause() {
+    const justAutoPaused = performance.now() - autoPausedAt < 250;
+    pressedPause = justAutoPaused || document.getElementById("pillPauseBtn").textContent === "Pause";
+  }
+
   function togglePause() {
-    if (api) api.toggle_pause();
+    const pause = pressedPause ?? document.getElementById("pillPauseBtn").textContent === "Pause";
+    pressedPause = null;
+    if (api) api.set_paused(pause);
   }
 
   function stopOrBack() {
@@ -1753,7 +1765,13 @@
       pauseBtn.textContent = "Pause";
       title.textContent = ev.title;
       sub.textContent = ev.sub;
+    } else if (ev.kind === "refocus") {
+      ring.className = "status-ring idle";
+      pauseBtn.textContent = "Pause";
+      title.textContent = ev.title;
+      sub.textContent = ev.sub;
     } else if (ev.kind === "focus_lost") {
+      autoPausedAt = performance.now();
       ring.className = "status-ring idle";
       pauseBtn.textContent = "Resume";
       title.textContent = ev.title;

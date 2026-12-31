@@ -584,6 +584,10 @@ class KeyrMultitool:
             state.status = "TYPING"
             state.status_color = "#34d399"
             state.add_log("Resumed typing", "#34d399")
+        elif ev.kind == "refocus":
+            state.status = "WAITING"
+            state.status_color = "#fbbf24"
+            state.add_log(ev.detail, "#fbbf24")
         elif ev.kind == "focus_lost":
             state.status = "AUTO-PAUSED"
             state.status_color = "#f43f5e"

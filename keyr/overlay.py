@@ -55,11 +55,19 @@ def _format_duration(seconds: float) -> str:
     return f"{rem}s"
 
 
-def _resolve_ui_html() -> Path:
-    """Resolve ui/index.html both in dev and inside PyInstaller --onefile."""
+def _ui_file(name: str) -> Path:
+    """Resolve a file in ui/ both in dev and inside PyInstaller --onefile."""
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-        return Path(sys._MEIPASS) / "keyr" / "ui" / "index.html"
-    return Path(__file__).resolve().parent / "ui" / "index.html"
+        return Path(sys._MEIPASS) / "keyr" / "ui" / name
+    return Path(__file__).resolve().parent / "ui" / name
+
+
+def _use_own_taskbar_icon() -> None:
+    """Stop Windows grouping Keyr with, and showing the icon of, python.exe."""
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Keyr.Keyr")
+    except (AttributeError, OSError):
+        pass
 
 
 def _get_screen_size() -> tuple[int, int]:
@@ -318,21 +326,16 @@ class KeyrBridge:
         self._engine.start(self._active_text, self.config, start_index=0)
         return True
 
-    def toggle_pause(self) -> None:
+    def set_paused(self, paused: bool) -> None:
+        """Pause or resume. The engine itself reports when typing has resumed."""
         if not self._engine.is_running:
             return
-        self._engine.toggle_pause()
-        if self._engine.is_paused:
+        self._engine.set_paused(bool(paused))
+        if paused:
             self._push_js({
                 "kind": "paused",
                 "title": "Paused",
                 "sub": f"{self.config.pause_key} or Resume to continue",
-            })
-        else:
-            self._push_js({
-                "kind": "resumed",
-                "title": "Typing",
-                "sub": f"{int(round(self.config.wpm))} WPM",
             })
 
     def stop_typing(self) -> None:
@@ -357,11 +360,12 @@ class KeyrBridge:
         self._preview_engine.start(text, preview_config(self.config))
         return True
 
-    def toggle_preview_pause(self) -> None:
+    def set_preview_paused(self, paused: bool) -> None:
         engine = self._preview_engine
         if engine is not None and engine.is_running:
-            engine.toggle_pause()
-            self._push_js({"kind": "paused" if engine.is_paused else "resumed", "preview": True})
+            engine.set_paused(bool(paused))
+            if paused:
+                self._push_js({"kind": "paused", "preview": True})
 
     def stop_preview(self) -> None:
         if self._preview_engine is not None:
@@ -418,6 +422,9 @@ class KeyrBridge:
         elif ev.kind == "resumed":
             title = f"Typing · {pct:.0f}%"
             sub = f"{round(self.config.wpm)} WPM"
+        elif ev.kind == "refocus":
+            title = ev.detail
+            sub = f"Typing resumes there · {self.config.stop_label} to stop"
         elif ev.kind == "focus_lost":
             title = "Paused (window changed)"
             sub = f"Return to your document and press {pause_key}"
@@ -488,7 +495,8 @@ class KeyrOverlay:
         self._bridge = KeyrBridge(initial_text=initial_text, initial_wpm=initial_wpm)
 
     def run(self) -> None:
-        html_path = _resolve_ui_html()
+        _use_own_taskbar_icon()
+        html_path = _ui_file("index.html")
         x, y, w, h = self._bridge._target_window_rect()
 
         window = webview.create_window(
@@ -507,4 +515,4 @@ class KeyrOverlay:
         )
         self._bridge.attach(window)
         window.events.shown += lambda: _apply_win11_style("Keyr")
-        webview.start(debug=False)
+        webview.start(debug=False, icon=str(_ui_file("keyr.ico")))

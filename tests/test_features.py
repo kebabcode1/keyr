@@ -45,7 +45,7 @@ from keyr.win_input import (
 )
 
 F8 = HOTKEY_VKS["F8"]
-DOC, OTHER = 1, 2
+DOC, OTHER, KEYR = 1, 2, 3
 SAMPLE = "The school definitely received because their friend, Bob, believes it.\nNext line here."
 
 _tmp_appdata = tempfile.TemporaryDirectory()
@@ -179,8 +179,9 @@ class Desktop:
 
     def __init__(self, clock: Clock, doc: TextBox | None = None, title: str = "Doc") -> None:
         self.clock = clock
-        self.windows = {DOC: doc or TextBox(), OTHER: TextBox()}
-        self.titles = {DOC: title, OTHER: "Other"}
+        self.windows = {DOC: doc or TextBox(), OTHER: TextBox(), KEYR: TextBox()}
+        self.titles = {DOC: title, OTHER: "Other", KEYR: "Keyr"}
+        self.focus_works = True
         self.presses: list[tuple[float, int]] = []  # (time, key)
         self.focus: list[tuple[float, int]] = [(0.0, DOC)]  # (from time, window)
         self.fail_after: int | None = None
@@ -212,6 +213,13 @@ class Desktop:
         window = self._focused()
         return (window, self.titles[window])
 
+    def is_own_window(self, hwnd: int) -> bool:
+        return hwnd == KEYR
+
+    def focus_window(self, hwnd: int) -> None:
+        if self.focus_works and self._focused() == KEYR:
+            self.focus.append((self.clock.now, hwnd))
+
     def is_key_down(self, vk_code: int) -> bool:
         return any(vk == vk_code and t <= self.clock.now < t + 0.15 for t, vk in self.presses)
 
@@ -222,8 +230,11 @@ def fast_config(**changes: object) -> TypingConfig:
 
 
 def run(desktop: Desktop, text: str, config: TypingConfig, seed: int = 0, start: int = 0,
-        on_event=None) -> list[TypingEvent]:
-    """Type ``text`` on the simulated clock and return the engine's events."""
+        on_event=None, clicks: list[tuple[float, bool]] = ()) -> list[TypingEvent]:
+    """Type ``text`` on the simulated clock and return the engine's events.
+
+    ``clicks`` are (time, paused) uses of the UI's Pause/Resume button.
+    """
     events: list[TypingEvent] = []
 
     def record(event: TypingEvent) -> None:
@@ -234,8 +245,16 @@ def run(desktop: Desktop, text: str, config: TypingConfig, seed: int = 0, start:
             engine.stop()
 
     engine = HumanTypingEngine(desktop, record, seed=seed)
+    engine._running = True
+    pending = list(clicks)
+
+    def sleep(seconds: float) -> None:
+        desktop.clock.sleep(seconds)
+        while pending and pending[0][0] <= desktop.clock.now:
+            engine.set_paused(pending.pop(0)[1])
+
     with mock.patch.object(
-        typing_engine, "time", SimpleNamespace(perf_counter=desktop.clock.perf_counter, sleep=desktop.clock.sleep)
+        typing_engine, "time", SimpleNamespace(perf_counter=desktop.clock.perf_counter, sleep=sleep)
     ):
         engine._run(text, config, start)
     return events
@@ -324,6 +343,65 @@ class TestInterruptions(unittest.TestCase):
         self.assertEqual(desktop.doc.text, "One two three")
         self.assertGreater(desktop.clock.now, 37.0)
         self.assertLess(events[-1].active_seconds, 15.0)
+
+
+class TestPauseButton(unittest.TestCase):
+    """Clicking Keyr's own buttons moves focus from the document to Keyr."""
+
+    SEEDS = range(150)
+
+    def check(self, desktop: Desktop, seed: int, clicks: list[tuple[float, bool]], **config) -> list:
+        events = run(desktop, SAMPLE, fast_config(**config), seed, clicks=clicks)
+        self.assertEqual(desktop.windows[KEYR].text, "")
+        self.assertEqual(desktop.windows[OTHER].text, "")
+        self.assertEqual(desktop.doc.text, SAMPLE)
+        self.assertEqual(events[-1].kind, "completed")
+        return [e.kind for e in events if e.kind in ("resumed", "refocus", "focus_lost")]
+
+    def test_resume_returns_to_the_document(self) -> None:
+        for guard in (True, False):
+            for seed in self.SEEDS:
+                with self.subTest(seed=seed, guard=guard):
+                    desktop = Desktop(Clock())
+                    at = random.Random(seed).uniform(0.5, 10.0)
+                    desktop.focus.append((at, KEYR))
+                    kinds = self.check(
+                        desktop, seed, [(at + 0.1, True), (at + 3.0, False)], focus_guard=guard
+                    )
+                    self.assertNotIn("refocus", kinds)
+                    self.assertEqual(kinds.count("resumed"), 1)
+
+    def test_resume_waits_if_focus_cannot_be_moved(self) -> None:
+        for seed in self.SEEDS:
+            with self.subTest(seed=seed):
+                desktop = Desktop(Clock())
+                desktop.focus_works = False
+                at = random.Random(seed).uniform(0.5, 10.0)
+                desktop.focus += [(at, KEYR), (at + 6.0, DOC)]
+                kinds = self.check(desktop, seed, [(at, True), (at + 3.0, False)])
+                self.assertEqual(kinds[-2:], ["refocus", "resumed"])
+
+    def test_pausing_again_while_waiting(self) -> None:
+        desktop = Desktop(Clock())
+        desktop.focus_works = False
+        desktop.focus += [(2.0, KEYR), (8.0, DOC)]
+        clicks = [(2.0, True), (4.0, False), (6.0, True), (12.0, False)]
+        self.check(desktop, 0, clicks)
+        self.assertGreater(desktop.clock.now, 12.0)
+
+    def test_hotkey_never_targets_keyr_itself(self) -> None:
+        desktop = Desktop(Clock())
+        desktop.focus.append((2.0, KEYR))
+        desktop.presses = [(5.0, F8)]
+        self.check(desktop, 0, [(2.0, True)])
+
+    def test_hotkey_picks_a_new_window_while_waiting(self) -> None:
+        desktop = Desktop(Clock())
+        desktop.focus_works = False
+        desktop.focus += [(2.0, KEYR), (6.0, OTHER)]
+        desktop.presses = [(7.0, F8)]
+        run(desktop, SAMPLE, fast_config(typo_enabled=False), clicks=[(2.0, True), (4.0, False)])
+        self.assertEqual(desktop.doc.text + desktop.windows[OTHER].text, SAMPLE)
 
 
 class TestHotkeys(unittest.TestCase):

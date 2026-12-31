@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes
 from ctypes import wintypes
+import os
 import random
 import sys
 import time
@@ -104,6 +105,8 @@ class KeyboardBackend(Protocol):
     def press_key(self, vk: int, hold_seconds: float = 0.04, shift: bool = False) -> None: ...
     def get_foreground_window(self) -> tuple[int, str]: ...
     def is_key_down(self, vk_code: int) -> bool: ...
+    def is_own_window(self, hwnd: int) -> bool: ...
+    def focus_window(self, hwnd: int) -> None: ...
 
 
 class WindowsKeyboard:
@@ -139,6 +142,15 @@ class WindowsKeyboard:
             ctypes.c_int,
         )
         self._user32.GetWindowTextW.restype = ctypes.c_int
+
+        self._user32.GetWindowThreadProcessId.argtypes = (
+            wintypes.HWND,
+            ctypes.POINTER(wintypes.DWORD),
+        )
+        self._user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+
+        self._user32.SetForegroundWindow.argtypes = (wintypes.HWND,)
+        self._user32.SetForegroundWindow.restype = wintypes.BOOL
 
         self._user32.GetAsyncKeyState.argtypes = (ctypes.c_int,)
         self._user32.GetAsyncKeyState.restype = ctypes.c_short
@@ -231,6 +243,16 @@ class WindowsKeyboard:
         buf = ctypes.create_unicode_buffer(length + 1)
         self._user32.GetWindowTextW(hwnd, buf, length + 1)
         return (hwnd, buf.value or "(Untitled Window)")
+
+    def is_own_window(self, hwnd: int) -> bool:
+        """Whether ``hwnd`` belongs to this process, such as the overlay."""
+        pid = wintypes.DWORD()
+        self._user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        return pid.value == os.getpid()
+
+    def focus_window(self, hwnd: int) -> None:
+        """Ask Windows to focus ``hwnd``. It only agrees while one of our windows has focus."""
+        self._user32.SetForegroundWindow(hwnd)
 
     def is_key_down(self, vk_code: int) -> bool:
         return bool(self._user32.GetAsyncKeyState(vk_code) & 0x8000)

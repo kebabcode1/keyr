@@ -71,6 +71,12 @@ class MockKeyboard:
     def get_foreground_window(self) -> tuple[int, str]:
         return (self.hwnd, self.title)
 
+    def is_own_window(self, hwnd: int) -> bool:
+        return False
+
+    def focus_window(self, hwnd: int) -> None:
+        self.hwnd = hwnd
+
     def is_key_down(self, vk_code: int) -> bool:
         return vk_code in self.keys_down
 
