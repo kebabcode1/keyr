@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Keyr</title>
+<style>
+  :root {
+    --frame: #131315;
+    --pane: #1b1b1e;
+    --well: #101012;
+    --control: #232327;
+    --control-hi: #2b2b30;
+
+    --rim-top: rgba(255, 255, 255, 0.14);
+    --rim-side: rgba(255, 255, 255, 0.065);
+    --rim-bot: rgba(255, 255, 255, 0.04);
+    --hairline: rgba(255, 255, 255, 0.07);
+
+    --text: #f6f6f7;
+    --text-2: #a9a9b2;
+    --text-3: #6e6e78;
+    --text-4: #4f4f58;
+
+    --white: #f8f8fa;
+    --ink: #0e0e10;
+
+    --win-pad: 8px;
+    --r-pane: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--frame);
+    color: var(--text);
+    font-family: "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Directional lit obsidian shell with subtle tactile grain */
+  .win, .pill {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(255, 255, 255, 0) 16%),
+      var(--frame);
+    border-top: 1px solid var(--rim-top);
+    border-left: 1px solid var(--rim-side);
+    border-right: 1px solid var(--rim-side);
+    border-bottom: 1px solid var(--rim-bot);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Subtle film grain for tactile anodized-obsidian feel */
+  .win::before, .pill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.032;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.85) 0.55px, transparent 0.55px);
+    background-size: 3px 3px;
+    z-index: 0;
+  }
+  .win > *, .pill > * { position: relative; z-index: 1; }
+
+  /* Whisper-subtle platinum center gleam across top rim */
+  .win::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 18%;
+    right: 18%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* Header */
+  .win-top {
+    height: 46px;
+    padding: 0 12px 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .win-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .brand-mark {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #ffffff 0%, #dcdce1 100%);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-mark svg {
+    width: 11px;
+    height: 11px;
+    color: #111113;
+  }
+  .brand-text {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-3);
+    font-weight: 500;
+    padding-left: 8px;
+    border-left: 1px solid rgba(255, 255, 255, 0.09);
+    letter-spacing: -0.005em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .win-controls {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .icon-btn:hover {
+    background: var(--control);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+  }
+  .icon-btn.active {
+    background: var(--control);
+    border-color: rgba(255, 255, 255, 0.10);
+    color: var(--text);
+  }
+
+  /* Resume strip */
+  .resume-strip {
+    margin: 0 var(--win-pad) 8px var(--win-pad);
+    padding: 7px 8px 7px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .resume-text {
+    font-size: 11.5px;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .resume-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Machined buttons */
+  .cta {
+    height: 33px;
+    padding: 0 13px 0 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    background: linear-gradient(180deg, #ffffff 0%, #e4e4e9 100%);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: filter 120ms ease, transform 120ms ease;
+    white-space: nowrap;
+  }
+  .cta:hover:not(:disabled) {
+    filter: brightness(1.04);
+  }
+  .cta:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .cta:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .cta-quiet {
+    height: 31px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: linear-gradient(180deg, #2a2a30 0%, #202025 100%);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.3);
+    transition: background 120ms ease, border-color 120ms ease;
+    white-space: nowrap;
+  }
+  .cta-quiet:hover:not(:disabled) {
+    background: linear-gradient(180deg, #32323a 0%, #26262c 100%);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .cta-quiet:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+
+  .tool-pill {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .tool-pill:hover {
+    background: rgba(255, 255, 255, 0.065);
+    border-color: rgba(255, 255, 255, 0.07);
+    color: var(--text);
+  }
+
+  /* Recessed macOS-style keycaps */
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #27272c 0%, #1d1d21 100%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-bottom-color: rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 1px rgba(0, 0, 0, 0.35);
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--text-2);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .meta-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sep-dot {
+    width: 2.5px;
+    height: 2.5px;
+    border-radius: 50%;
+    background: var(--text-4);
+    flex-shrink: 0;
+  }
+
+  /* Body layout */
+  .body-area {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 8px;
+    padding: 0 var(--win-pad) var(--win-pad) var(--win-pad);
+  }
+
+  /* Concentric inset pane */
+  .inset-pane {
+    flex: 1;
+    min-width: 0;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.024) 0%, rgba(255, 255, 255, 0) 24%),
+      var(--pane);
+    border-radius: var(--r-pane);
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+    border-left: 1px solid rgba(255, 255, 255, 0.05);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .studio-tools {
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+    flex-shrink: 0;
+  }
+  .tool-left {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  textarea {
+    flex: 1;
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1.66;
+    letter-spacing: -0.006em;
+    padding: 18px 20px 12px;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  textarea::placeholder {
+    color: var(--text-3);
+  }
+  textarea::-webkit-scrollbar { width: 6px; }
+  textarea::-webkit-scrollbar-track { background: transparent; }
+  textarea::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 99px;
+  }
+
+  .pane-footer {
+    padding: 10px 12px 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid rgba(255, 255, 255, 0.045);
+    background: rgba(0, 0, 0, 0.12);
+    flex-shrink: 0;
+  }
+
+  /* Settings pane (sidebar in Studio, inset sheet in Minimal/Pill) */
+  .sidebar {
+    width: 258px;
+    flex-shrink: 0;
+    padding: 4px 8px 6px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar { width: 5px; }
+  .sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
+
+  .settings-sheet-body {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    overflow-y: auto;
+  }
+
+  .settings-sheet-body::-webkit-scrollbar { width: 6px; }
+  .settings-sheet-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
+
+  .s-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .s-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+    padding-left: 2px;
+  }
+  .s-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.06);
+    flex-shrink: 0;
+  }
+
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--well);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+  }
+  .seg-item {
+    height: 26px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color 120ms ease, background 120ms ease;
+  }
+  .seg-item:hover { color: var(--text); }
+  .seg-item.active {
+    background: linear-gradient(180deg, #2d2d33 0%, #232328 100%);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+
+  .select-wrap {
+    position: relative;
+  }
+  select {
+    width: 100%;
+    height: 34px;
+    padding: 0 28px 0 12px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #212126 0%, #1a1a1e 100%);
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.28);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+  select:hover, select:focus {
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  option {
+    background: #1b1b1e;
+    color: var(--text);
+  }
+  .select-chev {
+    position: absolute;
+    right: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--text-3);
+    font-size: 10px;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 46px;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 2px;
+  }
+  .sl-name {
+    font-size: 12px;
+    color: var(--text-2);
+    letter-spacing: -0.005em;
+  }
+  .sl-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--well);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+    padding: 2px 0;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 3px;
+    border-radius: 99px;
+    background: #27272d;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #ffffff 0%, #dcdce2 100%);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+  }
+
+  .t-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-2);
+    padding: 2px 2px;
+    cursor: pointer;
+    transition: color 120ms ease;
+  }
+  .t-row:hover { color: var(--text); }
+
+  .switch {
+    width: 32px;
+    height: 18px;
+    border-radius: 99px;
+    background: var(--well);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+    position: relative;
+    transition: background 140ms ease, border-color 140ms ease;
+    flex-shrink: 0;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #6c6c75;
+    transition: left 140ms ease, background 140ms ease;
+  }
+  .t-row.on .switch {
+    background: linear-gradient(180deg, #ffffff 0%, #e4e4ea 100%);
+    border-color: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+  .t-row.on .switch::after {
+    left: 16px;
+    background: #141417;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  .persona-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .persona-row .select-wrap { flex: 1; min-width: 0; }
+  .persona-row .cta-quiet, .modal-actions .cta-quiet { flex-shrink: 0; }
+  .s-hint {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-3);
+    padding-left: 2px;
+  }
+  .pair-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pair-row label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Test run pane */
+  .preview-out {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 20px 12px;
+    font-size: 13.5px;
+    line-height: 1.66;
+    letter-spacing: -0.006em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .preview-out::-webkit-scrollbar { width: 6px; }
+  .preview-out::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
+  .preview-out.live::after {
+    content: "";
+    display: inline-block;
+    width: 1.5px;
+    height: 1.1em;
+    margin-left: 1px;
+    vertical-align: text-bottom;
+    background: var(--white);
+  }
+  #previewPane .pill-copy { padding-right: 12px; }
+
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  /* ---------------- FLOATING PILL ---------------- */
+  .pill {
+    padding: 0 10px 0 18px;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .status-ring {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--white);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.10);
+    flex-shrink: 0;
+  }
+  .status-ring.idle {
+    background: var(--text-3);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.04);
+  }
+  .pill-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .pill-main {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.015em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pill-sub {
+    font-size: 11px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pill-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .pill-progress {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .pill-progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), #ffffff);
+    border-radius: 99px;
+    transition: width 120ms linear;
+  }
+
+  /* ---------------- RIGHT-CLICK CONTEXT MENU ---------------- */
+  .ctx-menu {
+    position: fixed;
+    min-width: 256px;
+    padding: 5px;
+    border-radius: 13px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 28%),
+      #18181b;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 1px solid rgba(255, 255, 255, 0.075);
+    border-right: 1px solid rgba(255, 255, 255, 0.075);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow:
+      0 22px 48px -10px rgba(0, 0, 0, 0.8),
+      0 6px 16px -4px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .ctx-head {
+    font-size: 9.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+    padding: 5px 9px 3px;
+  }
+  .ctx-item {
+    height: 29px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    cursor: pointer;
+    transition: background 90ms ease;
+    text-align: left;
+  }
+  .ctx-item:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.085);
+  }
+  .ctx-item:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .ctx-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctx-left svg {
+    width: 13px;
+    height: 13px;
+    color: var(--text-2);
+    flex-shrink: 0;
+  }
+  .ctx-hint {
+    font-size: 10px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .ctx-sep {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.065);
+    margin: 4px 6px;
+  }
+
+  /* Quick pause pill row inside menu */
+  .ctx-chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 2px 4px 4px;
+  }
+  .ctx-chip {
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: var(--well);
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 100ms ease, color 100ms ease, border-color 100ms ease;
+    font-variant-numeric: tabular-nums;
+  }
+  .ctx-chip:hover {
+    background: var(--control-hi);
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  /* Matching Custom Pause Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 120;
+  }
+  .modal-card {
+    width: 280px;
+    border-radius: 15px;
+    padding: 14px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 24%),
+      #18181b;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    border-left: 1px solid rgba(255, 255, 255, 0.075);
+    border-right: 1px solid rgba(255, 255, 255, 0.075);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 26px 56px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .modal-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.015em;
+  }
+  .modal-desc {
+    font-size: 11.5px;
+    color: var(--text-3);
+    margin-top: -6px;
+  }
+  .modal-input {
+    width: 100%;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: var(--well);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .modal-input:focus {
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- STANDARD WINDOW (Minimal / Studio / Settings Sheet) -->
+  <div id="windowApp" class="win">
+    <div class="win-top pywebview-drag-region">
+      <div class="win-brand">
+        <div class="brand-mark" id="brandMark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h10M4 12h16M4 17h7"/>
+          </svg>
+        </div>
+        <span class="brand-text" id="winTitle">Keyr</span>
+        <span class="brand-sub" id="winSub">Natural · 62 WPM</span>
+      </div>
+      <div class="win-controls">
+        <button class="icon-btn" id="gearBtn" title="Settings" onclick="toggleSettingsSheet()">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <button class="cta hidden" id="doneBtn" style="height:26px;padding:0 12px;font-size:11.5px;" onclick="closeSettingsSheet()">Done</button>
+        <button class="icon-btn" id="closeBtn" title="Close" onclick="api.close_app()">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="resumeStrip" class="resume-strip hidden">
+      <span class="resume-text" id="resumeText">Saved session</span>
+      <div class="resume-btns">
+        <button class="tool-pill" style="height:24px;padding:0 8px;" onclick="dismissResume()">Dismiss</button>
+        <button class="cta" style="height:24px;padding:0 11px;font-size:11px;" onclick="resumeSession()">Resume</button>
+      </div>
+    </div>
+
+    <div class="body-area">
+      <!-- Editor Inset Pane -->
+      <div class="inset-pane" id="editorPane">
+        <div class="studio-tools hidden" id="studioTools">
+          <div class="tool-left">
+            <button class="tool-pill" onclick="pasteText()">Paste</button>
+            <button class="tool-pill" onclick="openFile()">Open file</button>
+            <button class="tool-pill" onclick="clearText()">Clear</button>
+          </div>
+          <div class="meta-group">
+            <span class="kbd key-pause">F8</span>
+            <span class="kbd key-stop">Esc</span>
+          </div>
+        </div>
+        <textarea id="editor" placeholder="Paste your essay or slide notes here, hit Start, and click into your document."></textarea>
+        <div class="pane-footer">
+          <div class="meta-group">
+            <span id="metaWords">0 words</span>
+            <span class="sep-dot" id="metaDotEta"></span>
+            <span id="metaEta">~0s</span>
+            <span class="sep-dot" id="metaDotExtra"></span>
+            <span id="metaExtra"><span class="kbd key-pause">F8</span> <span class="kbd key-stop">Esc</span></span>
+          </div>
+          <div class="footer-actions">
+          <button class="cta-quiet" title="Type into a preview here, not into another window" onclick="startPreview()">Test</button>
+          <button class="cta" onclick="startTyping()">
+            Start
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test Run Pane (replaces the editor while testing) -->
+      <div class="inset-pane hidden" id="previewPane">
+        <div class="preview-out" id="previewOut"></div>
+        <div class="pane-footer">
+          <div class="pill-copy">
+            <div class="pill-main" id="previewTitle">Test run</div>
+            <div class="pill-sub" id="previewSub"></div>
+          </div>
+          <div class="footer-actions">
+            <button class="cta-quiet" id="previewPauseBtn" onclick="api.toggle_preview_pause()">Pause</button>
+            <button class="cta" id="previewStopBtn" onclick="stopOrClosePreview()">Stop</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Pane (sidebar in Studio, full inset sheet in Minimal/Pill) -->
+      <div id="settingsPane" class="hidden">
+        <div class="s-group">
+          <span class="s-label">Layout</span>
+          <div class="seg">
+            <button class="seg-item" data-layout="minimal" onclick="setLayout('minimal')">Minimal</button>
+            <button class="seg-item" data-layout="studio" onclick="setLayout('studio')">Studio</button>
+            <button class="seg-item" data-layout="pill" onclick="setLayout('pill')">Pill</button>
+          </div>
+        </div>
+
+        <div class="s-group">
+          <span class="s-label">Persona</span>
+          <div class="persona-row">
+            <div class="select-wrap">
+              <select id="personaSelect" onchange="selectPersona(this.value)"></select>
+              <span class="select-chev">▾</span>
+            </div>
+            <button class="cta-quiet" id="savePersonaBtn" title="Save these settings as a persona" onclick="openPersonaModal()">Save</button>
+            <button class="cta-quiet hidden" id="deletePersonaBtn" title="Delete this persona" onclick="deletePersona()">Delete</button>
+          </div>
+        </div>
+
+        <div class="s-group">
+          <span class="s-label">Text format</span>
+          <div class="select-wrap">
+            <select id="formatSelect" onchange="updateSettings({ format_profile: this.value })"></select>
+            <span class="select-chev">▾</span>
+          </div>
+          <span class="s-hint" id="formatHint"></span>
+        </div>
+
+        <div class="s-divider"></div>
+
+        <div class="s-group">
+          <span class="s-label">Typing</span>
+          <div class="slider-row">
+            <span class="sl-name">Speed</span>
+            <input type="range" id="slWpm" min="20" max="140" step="1" value="62" oninput="onSliderChange(this)" />
+            <span class="sl-badge" id="valWpm">62</span>
+          </div>
+          <div class="slider-row">
+            <span class="sl-name">Random slips</span>
+            <input type="range" id="slTypo" min="0" max="8" step="0.5" value="2" oninput="onSliderChange(this)" />
+            <span class="sl-badge" id="valTypo">2.0%</span>
+          </div>
+          <div class="slider-row">
+            <span class="sl-name">Common words</span>
+            <input type="range" id="slCommon" min="0" max="45" step="1" value="18" oninput="onSliderChange(this)" />
+            <span class="sl-badge" id="valCommon">18%</span>
+          </div>
+          <div class="slider-row">
+            <span class="sl-name">Pause length</span>
+            <input type="range" id="slPause" min="0.2" max="2.5" step="0.1" value="1.0" oninput="onSliderChange(this)" />
+            <span class="sl-badge" id="valPause">1.0×</span>
+          </div>
+          <div class="slider-row">
+            <span class="sl-name">Countdown</span>
+            <input type="range" id="slDelay" min="0" max="15" step="1" value="5" oninput="onSliderChange(this)" />
+            <span class="sl-badge" id="valDelay">5s</span>
+          </div>
+        </div>
+
+        <div class="s-divider"></div>
+
+        <div class="s-group">
+          <div class="t-row on" id="togTypos" onclick="flipToggle('typo_enabled')">
+            <span>Human typos</span><div class="switch"></div>
+          </div>
+          <div class="t-row on" id="togScale" onclick="flipToggle('scale_typos_with_speed')">
+            <span>Faster = more slips</span><div class="switch"></div>
+          </div>
+          <div class="t-row on" id="togGuard" onclick="flipToggle('focus_guard')">
+            <span>Auto-pause on switch</span><div class="switch"></div>
+          </div>
+          <div class="t-row on" id="togTags" onclick="flipToggle('pause_tags_enabled')">
+            <span>Pause tags [pause:3s]</span><div class="switch"></div>
+          </div>
+        </div>
+
+        <div class="s-divider"></div>
+
+        <div class="s-group">
+          <span class="s-label">Hotkeys</span>
+          <div class="pair-row">
+            <label>Pause / resume
+              <div class="select-wrap">
+                <select id="pauseKeySelect" onchange="updateSettings({ pause_key: this.value })"></select>
+                <span class="select-chev">▾</span>
+              </div>
+            </label>
+            <label>Stop
+              <div class="select-wrap">
+                <select id="stopKeySelect" onchange="updateSettings({ stop_key: this.value })"></select>
+                <span class="select-chev">▾</span>
+              </div>
+            </label>
+          </div>
+          <div class="t-row on" id="togEsc" onclick="flipToggle('esc_stops')">
+            <span>Esc also stops</span><div class="switch"></div>
+          </div>
+        </div>
+
+        <div id="sheetFileSection" class="s-group hidden">
+          <div class="s-divider"></div>
+          <div class="file-row">
+            <button class="cta-quiet" style="height:28px;font-size:11.5px;" onclick="pasteText(); closeSettingsSheet();">Paste</button>
+            <button class="cta-quiet" style="height:28px;font-size:11.5px;" onclick="openFile(); closeSettingsSheet();">Open file</button>
+            <button class="cta-quiet" style="height:28px;font-size:11.5px;" onclick="clearText(); closeSettingsSheet();">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING PILL (Idle & Active Typing) -->
+  <div id="pillApp" class="pill pywebview-drag-region hidden">
+    <div class="status-ring idle" id="pillRing"></div>
+    <div class="pill-copy">
+      <div class="pill-main" id="pillTitle">Keyr</div>
+      <div class="pill-sub" id="pillSub">0 words · Natural · 62 WPM</div>
+    </div>
+    <div class="pill-actions" id="pillIdleActions">
+      <button class="icon-btn" title="Expand" onclick="expandFromPill()">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+        </svg>
+      </button>
+      <button class="icon-btn" title="Settings" onclick="openSettingsFromPill()">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <button class="cta" style="height:31px;padding:0 14px;" onclick="startTyping()">Start</button>
+    </div>
+    <div class="pill-actions hidden" id="pillRunActions">
+      <button class="cta-quiet" id="pillPauseBtn" onclick="togglePause()">Pause</button>
+      <button class="cta" id="pillStopBtn" style="height:31px;padding:0 14px;" onclick="stopOrBack()">Stop</button>
+    </div>
+    <div class="pill-progress">
+      <div class="pill-progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT-CLICK CONTEXT MENU -->
+  <div id="ctxMenu" class="ctx-menu hidden">
+    <div class="ctx-head">Insert pause</div>
+    <div class="ctx-chips">
+      <button class="ctx-chip" onclick="insertTag('[pause:10s]')">10s</button>
+      <button class="ctx-chip" onclick="insertTag('[pause:30s]')">30s</button>
+      <button class="ctx-chip" onclick="insertTag('[pause:1m]')">1m</button>
+    </div>
+    <div class="ctx-head" style="padding-top:3px;">Random pause</div>
+    <div class="ctx-chips">
+      <button class="ctx-chip" onclick="insertTag('[pause:10-15s]')">10–15s</button>
+      <button class="ctx-chip" onclick="insertTag('[pause:30-45s]')">30–45s</button>
+      <button class="ctx-chip" onclick="insertTag('[pause:1m-1m30s]')">1m–1m 30s</button>
+    </div>
+    <button class="ctx-item" onclick="openCustomPauseModal()">
+      <span class="ctx-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Custom pause…
+      </span>
+      <span class="ctx-hint">[pause]</span>
+    </button>
+    <button class="ctx-item" onclick="insertTag('[wait]')">
+      <span class="ctx-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        Wait for <span class="key-pause">F8</span>
+      </span>
+      <span class="ctx-hint">[wait]</span>
+    </button>
+
+    <div class="ctx-sep"></div>
+
+    <button class="ctx-item" id="ctxCut" onclick="ctxAction('cut')">
+      <span class="ctx-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12"/></svg>
+        Cut
+      </span>
+      <span class="ctx-hint">Ctrl+X</span>
+    </button>
+    <button class="ctx-item" id="ctxCopy" onclick="ctxAction('copy')">
+      <span class="ctx-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy
+      </span>
+      <span class="ctx-hint">Ctrl+C</span>
+    </button>
+    <button class="ctx-item" onclick="ctxAction('paste')">
+      <span class="ctx-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        Paste
+      </span>
+      <span class="ctx-hint">Ctrl+V</span>
+    </button>
+    <button class="ctx-item" onclick="ctxAction('selectAll')">
+      <span class="ctx-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3"/></svg>
+        Select all
+      </span>
+      <span class="ctx-hint">Ctrl+A</span>
+    </button>
+    <button class="ctx-item" onclick="ctxAction('clear')">
+      <span class="ctx-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+        Clear text
+      </span>
+    </button>
+
+    <div class="ctx-sep"></div>
+
+    <button class="ctx-item" onclick="ctxAction('settings')">
+      <span class="ctx-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings…
+      </span>
+    </button>
+    <button class="ctx-item" id="ctxStart" onclick="ctxAction('start')">
+      <span class="ctx-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        Start typing
+      </span>
+    </button>
+  </div>
+
+  <!-- SAVE PERSONA MODAL -->
+  <div id="personaModal" class="modal-backdrop hidden" onclick="if(event.target===this) closePersonaModal()">
+    <div class="modal-card">
+      <div class="modal-title">Save persona</div>
+      <div class="modal-desc" id="personaModalDesc"></div>
+      <input id="personaNameInput" class="modal-input" type="text" maxlength="32" placeholder="Name" />
+      <div class="modal-actions">
+        <button class="cta-quiet" style="height:28px;font-size:11.5px;" onclick="closePersonaModal()">Cancel</button>
+        <button class="cta" style="height:28px;padding:0 13px;font-size:11.5px;" onclick="confirmSavePersona()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM PAUSE MODAL -->
+  <div id="customPauseModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeCustomPauseModal()">
+    <div class="modal-card">
+      <div class="modal-title">Insert custom pause</div>
+      <div class="modal-desc">Enter a duration or range (e.g. 10s, 1m, 1m30s, 10-15s, 1m-1m30s).</div>
+      <input id="customPauseInput" class="modal-input" type="text" value="15s" placeholder="10s, 1m, 1m-1m30s" />
+      <div class="modal-actions">
+        <button class="cta-quiet" style="height:28px;font-size:11.5px;" onclick="closeCustomPauseModal()">Cancel</button>
+        <button class="cta" style="height:28px;padding:0 13px;font-size:11.5px;" onclick="confirmCustomPause()">Insert</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let api = null;
+  let state = {
+    layout: "minimal",
+    settingsOpen: false,
+    persona: "Natural",
+    wpm: 62,
+    typo_rate: 2.0,
+    common_rate: 18,
+    pause_scale: 1.0,
+    start_delay: 5,
+    typo_enabled: true,
+    scale_typos_with_speed: true,
+    focus_guard: true,
+    pause_tags_enabled: true,
+    format_profile: "plain",
+    pause_key: "F8",
+    stop_key: "F9",
+    esc_stops: true,
+    stop_label: "Esc",
+    running: false,
+    previewOpen: false,
+    previewRunning: false,
+  };
+  let savedSelection = { start: 0, end: 0 };
+  let personasData = [];
+  let formatsData = [];
+
+  function initBridge() {
+    api = window.pywebview.api;
+    api.get_initial_state().then(s => {
+      personasData = s.personas;
+      state.layout = s.layout || "minimal";
+      if (s.text) document.getElementById("editor").value = s.text;
+      formatsData = s.formats;
+      fillSelect("formatSelect", s.formats.map(f => [f.id, f.label]));
+      fillSelect("pauseKeySelect", s.hotkeys.map(k => [k, k]));
+      fillSelect("stopKeySelect", s.hotkeys.map(k => [k, k]));
+      populatePersonas();
+      applyConfigToUI(s.config, s.persona_name);
+      updateResumeUI(s.checkpoint);
+      renderLayout();
+      refreshMeta();
+    });
+  }
+  window.addEventListener("pywebviewready", initBridge);
+
+  function fillSelect(id, options) {
+    const sel = document.getElementById(id);
+    sel.innerHTML = "";
+    for (const [value, label] of options) sel.appendChild(new Option(label, value));
+  }
+
+  function populatePersonas() {
+    const sel = document.getElementById("personaSelect");
+    sel.innerHTML = "";
+    for (const p of personasData) {
+      const opt = document.createElement("option");
+      opt.value = p.name;
+      opt.textContent = `${p.name} · ${Math.round(p.wpm)} WPM`;
+      sel.appendChild(opt);
+    }
+    const customOpt = document.createElement("option");
+    customOpt.value = "Custom";
+    customOpt.textContent = "Custom";
+    sel.appendChild(customOpt);
+  }
+
+  function applyConfigToUI(cfg, personaName) {
+    state.persona = personaName;
+    state.wpm = cfg.wpm;
+    state.typo_rate = +(cfg.typo_rate * 100).toFixed(1);
+    state.common_rate = Math.round(cfg.common_misspell_rate * 100);
+    state.pause_scale = +cfg.pause_scale.toFixed(1);
+    state.start_delay = Math.round(cfg.start_delay);
+    state.typo_enabled = !!cfg.typo_enabled;
+    state.scale_typos_with_speed = !!cfg.scale_typos_with_speed;
+    state.focus_guard = !!cfg.focus_guard;
+    state.pause_tags_enabled = cfg.pause_tags_enabled !== false;
+    state.format_profile = cfg.format_profile;
+    state.pause_key = cfg.pause_key;
+    state.stop_key = cfg.stop_key;
+    state.esc_stops = !!cfg.esc_stops;
+    state.stop_label = cfg.stop_label;
+
+    showPersona();
+    document.getElementById("formatSelect").value = state.format_profile;
+    const format = formatsData.find(f => f.id === state.format_profile);
+    document.getElementById("formatHint").textContent = format ? format.hint : "";
+    document.getElementById("pauseKeySelect").value = state.pause_key;
+    document.getElementById("stopKeySelect").value = state.stop_key;
+    document.getElementById("slWpm").value = state.wpm;
+    document.getElementById("slTypo").value = state.typo_rate;
+    document.getElementById("slCommon").value = state.common_rate;
+    document.getElementById("slPause").value = state.pause_scale;
+    document.getElementById("slDelay").value = state.start_delay;
+
+    document.getElementById("valWpm").textContent = Math.round(state.wpm);
+    document.getElementById("valTypo").textContent = state.typo_rate.toFixed(1) + "%";
+    document.getElementById("valCommon").textContent = state.common_rate + "%";
+    document.getElementById("valPause").textContent = state.pause_scale.toFixed(1) + "×";
+    document.getElementById("valDelay").textContent = state.start_delay + "s";
+
+    document.getElementById("togTypos").classList.toggle("on", state.typo_enabled);
+    document.getElementById("togScale").classList.toggle("on", state.scale_typos_with_speed);
+    document.getElementById("togGuard").classList.toggle("on", state.focus_guard);
+    document.getElementById("togTags").classList.toggle("on", state.pause_tags_enabled);
+    document.getElementById("togEsc").classList.toggle("on", state.esc_stops);
+    renderKeys();
+    syncHeaderSub();
+  }
+
+  function renderKeys() {
+    document.querySelectorAll(".key-pause").forEach(el => { el.textContent = state.pause_key; });
+    document.querySelectorAll(".key-stop").forEach(el => { el.textContent = state.stop_label; });
+    // A key can't do both jobs
+    for (const opt of document.getElementById("pauseKeySelect").options) opt.disabled = opt.value === state.stop_key;
+    for (const opt of document.getElementById("stopKeySelect").options) opt.disabled = opt.value === state.pause_key;
+  }
+
+  function showPersona() {
+    document.getElementById("personaSelect").value = state.persona;
+    const p = personasData.find(p => p.name === state.persona);
+    document.getElementById("savePersonaBtn").classList.toggle("hidden", !!p);
+    document.getElementById("deletePersonaBtn").classList.toggle("hidden", !(p && p.custom));
+  }
+
+  let latestUpdate = 0;
+
+  function updateSettings(changes) {
+    if (!api) return;
+    const update = ++latestUpdate;
+    api.update_config(changes).then(res => {
+      if (update !== latestUpdate) return; // a newer change is on its way; don't undo it
+      applyConfigToUI(res.config, res.persona_name);
+      if (state.layout === "studio") renderLayout();
+      refreshMeta();
+    });
+  }
+
+  function syncHeaderSub() {
+    const winTitle = document.getElementById("winTitle");
+    const winSub = document.getElementById("winSub");
+    const brandMark = document.getElementById("brandMark");
+    if (state.settingsOpen && state.layout !== "studio") {
+      brandMark.classList.add("hidden");
+      winTitle.textContent = "Settings";
+      winSub.classList.add("hidden");
+    } else if (state.layout === "studio") {
+      brandMark.classList.remove("hidden");
+      winTitle.textContent = "Keyr";
+      winSub.classList.remove("hidden");
+      winSub.textContent = "Studio";
+    } else {
+      brandMark.classList.remove("hidden");
+      winTitle.textContent = "Keyr";
+      winSub.classList.remove("hidden");
+      winSub.textContent = `${state.persona} · ${Math.round(state.wpm)} WPM`;
+    }
+  }
+
+  function renderLayout() {
+    const winApp = document.getElementById("windowApp");
+    const pillApp = document.getElementById("pillApp");
+    const editorPane = document.getElementById("editorPane");
+    const studioTools = document.getElementById("studioTools");
+    const settingsPane = document.getElementById("settingsPane");
+    const sheetFile = document.getElementById("sheetFileSection");
+    const gearBtn = document.getElementById("gearBtn");
+    const doneBtn = document.getElementById("doneBtn");
+    const closeBtn = document.getElementById("closeBtn");
+    const metaExtra = document.getElementById("metaExtra");
+
+    document.querySelectorAll(".seg-item").forEach(b => {
+      b.classList.toggle("active", b.dataset.layout === state.layout);
+    });
+
+    if (state.layout === "pill" && !state.settingsOpen) {
+      winApp.classList.add("hidden");
+      pillApp.classList.remove("hidden");
+      document.getElementById("pillIdleActions").classList.remove("hidden");
+      document.getElementById("pillRunActions").classList.add("hidden");
+      document.getElementById("progressFill").style.width = "0%";
+      document.getElementById("pillRing").className = "status-ring idle";
+      document.getElementById("pillTitle").textContent = "Keyr";
+      refreshMeta();
+      return;
+    }
+
+    pillApp.classList.add("hidden");
+    winApp.classList.remove("hidden");
+    syncHeaderSub();
+    document.getElementById("previewPane").classList.toggle("hidden", !state.previewOpen);
+
+    if (state.layout === "studio") {
+      editorPane.classList.toggle("hidden", state.previewOpen);
+      studioTools.classList.remove("hidden");
+      settingsPane.className = "sidebar";
+      sheetFile.classList.add("hidden");
+      gearBtn.classList.add("hidden");
+      doneBtn.classList.add("hidden");
+      closeBtn.classList.remove("hidden");
+      metaExtra.textContent = state.focus_guard ? "Auto-pause on" : "Auto-pause off";
+    } else if (state.settingsOpen) {
+      editorPane.classList.add("hidden");
+      settingsPane.className = "inset-pane settings-sheet-body";
+      sheetFile.classList.remove("hidden");
+      gearBtn.classList.add("hidden");
+      closeBtn.classList.add("hidden");
+      doneBtn.classList.remove("hidden");
+    } else {
+      editorPane.classList.toggle("hidden", state.previewOpen);
+      studioTools.classList.add("hidden");
+      settingsPane.className = "hidden";
+      gearBtn.classList.remove("hidden");
+      doneBtn.classList.add("hidden");
+      closeBtn.classList.remove("hidden");
+      if (state.previewOpen) gearBtn.classList.add("hidden");
+      metaExtra.innerHTML = '<span class="kbd key-pause">F8</span> <span class="kbd key-stop">Esc</span>';
+      renderKeys();
+    }
+  }
+
+  function setLayout(layout) {
+    if (state.previewOpen) return;
+    state.layout = layout;
+    if (layout === "studio" || layout === "pill") state.settingsOpen = false;
+    renderLayout();
+    if (api) api.set_layout(layout, state.settingsOpen);
+  }
+
+  function toggleSettingsSheet() {
+    state.settingsOpen = !state.settingsOpen;
+    renderLayout();
+    if (api) api.set_settings_open(state.settingsOpen);
+  }
+
+  function closeSettingsSheet() {
+    state.settingsOpen = false;
+    renderLayout();
+    if (api) api.set_settings_open(false);
+  }
+
+  function expandFromPill() { setLayout("minimal"); }
+
+  function openSettingsFromPill() {
+    state.settingsOpen = true;
+    renderLayout();
+    if (api) api.set_settings_open(true);
+  }
+
+  function updateResumeUI(cp) {
+    const strip = document.getElementById("resumeStrip");
+    if (cp) {
+      document.getElementById("resumeText").textContent =
+        `Saved session · ${Math.round(cp.percent_done)}% done (${cp.remaining} chars left)`;
+      strip.classList.remove("hidden");
+    } else {
+      strip.classList.add("hidden");
+    }
+  }
+
+  function selectPersona(name) {
+    if (!api || name === "Custom") return;
+    api.select_persona(name).then(res => {
+      showPersonaState(res);
+    });
+  }
+
+  function showPersonaState(res) {
+    personasData = res.personas;
+    populatePersonas();
+    applyConfigToUI(res.config, res.persona_name);
+    refreshMeta();
+  }
+
+  function openPersonaModal() {
+    document.getElementById("personaModalDesc").textContent = "Keeps the current typing speed, typos and pauses.";
+    document.getElementById("personaModal").classList.remove("hidden");
+    const input = document.getElementById("personaNameInput");
+    input.value = "";
+    setTimeout(() => input.focus(), 20);
+  }
+
+  function closePersonaModal() {
+    document.getElementById("personaModal").classList.add("hidden");
+  }
+
+  function confirmSavePersona() {
+    api.save_persona(document.getElementById("personaNameInput").value).then(res => {
+      if (res.error) {
+        document.getElementById("personaModalDesc").textContent = res.error;
+        return;
+      }
+      closePersonaModal();
+      showPersonaState(res);
+    });
+  }
+
+  document.getElementById("personaNameInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") confirmSavePersona();
+  });
+
+  function deletePersona() {
+    api.delete_persona(state.persona).then(res => {
+      if (!res.error) showPersonaState(res);
+    });
+  }
+
+  function onSliderChange(slider) {
+    // Send only the slider that moved, so rounding here can't alter the others
+    const [field, scale] = {
+      slWpm: ["wpm", 1],
+      slTypo: ["typo_rate", 100],
+      slCommon: ["common_misspell_rate", 100],
+      slPause: ["pause_scale", 1],
+      slDelay: ["start_delay", 1],
+    }[slider.id];
+    updateSettings({ [field]: parseFloat(slider.value) / scale });
+  }
+
+  function flipToggle(key) {
+    updateSettings({ [key]: !state[key] });
+  }
+
+  document.getElementById("editor").addEventListener("input", refreshMeta);
+
+  function refreshMeta() {
+    if (!api) return;
+    api.get_meta(document.getElementById("editor").value).then(applyMeta);
+  }
+
+  function applyMeta(m) {
+    if (!m) return;
+    document.getElementById("metaWords").textContent = `${m.words} ${m.words === 1 ? "word" : "words"}`;
+    document.getElementById("metaEta").textContent = `~${m.eta}`;
+    if (!state.running && state.layout === "pill") {
+      document.getElementById("pillSub").textContent =
+        m.words === 0
+          ? `Click expand to add text`
+          : `${m.words} words · ${state.persona} · ${Math.round(state.wpm)} WPM`;
+    }
+  }
+
+  function pasteText() {
+    if (!api) return;
+    api.paste_clipboard().then(txt => {
+      if (txt) {
+        document.getElementById("editor").value = txt;
+        refreshMeta();
+      }
+    });
+  }
+
+  function openFile() {
+    if (!api) return;
+    api.open_file().then(txt => {
+      if (txt !== null && txt !== undefined) {
+        document.getElementById("editor").value = txt;
+        refreshMeta();
+      }
+    });
+  }
+
+  function clearText() {
+    document.getElementById("editor").value = "";
+    if (api) api.clear_source();
+    refreshMeta();
+  }
+
+  function dismissResume() {
+    if (!api) return;
+    api.dismiss_checkpoint().then(() => {
+      updateResumeUI(null);
+      api.refresh_window_size();
+    });
+  }
+
+  function resumeSession() {
+    if (!api) return;
+    api.resume_checkpoint().then(ok => {
+      if (ok) enterActivePill();
+    });
+  }
+
+  function startTyping() {
+    const text = document.getElementById("editor").value;
+    if (!text.trim()) {
+      if (state.layout === "pill") expandFromPill();
+      document.getElementById("editor").focus();
+      return;
+    }
+    if (!api) return;
+    api.start_typing(text).then(ok => {
+      if (ok) enterActivePill();
+    });
+  }
+
+  function enterActivePill() {
+    state.running = true;
+    document.getElementById("windowApp").classList.add("hidden");
+    document.getElementById("pillApp").classList.remove("hidden");
+    document.getElementById("pillIdleActions").classList.add("hidden");
+    document.getElementById("pillRunActions").classList.remove("hidden");
+    document.getElementById("pillPauseBtn").disabled = false;
+    document.getElementById("pillPauseBtn").textContent = "Pause";
+    document.getElementById("pillStopBtn").textContent = "Stop";
+    document.getElementById("progressFill").style.width = "0%";
+    document.getElementById("pillRing").className = "status-ring";
+  }
+
+  function startPreview() {
+    const editor = document.getElementById("editor");
+    if (!api) return;
+    if (!editor.value.trim()) {
+      editor.focus();
+      return;
+    }
+    document.getElementById("previewOut").textContent = "";
+    document.getElementById("previewTitle").textContent = "Test run";
+    document.getElementById("previewSub").textContent = "";
+    api.start_preview(editor.value).then(ok => {
+      if (!ok) return;
+      state.previewOpen = true;
+      renderLayout();
+    });
+    setPreviewRunning(true);
+  }
+
+  function setPreviewRunning(running) {
+    state.previewRunning = running;
+    document.getElementById("previewOut").classList.toggle("live", running);
+    document.getElementById("previewPauseBtn").classList.toggle("hidden", !running);
+    document.getElementById("previewPauseBtn").textContent = "Pause";
+    document.getElementById("previewStopBtn").textContent = running ? "Stop" : "Back";
+  }
+
+  function stopOrClosePreview() {
+    if (state.previewRunning) {
+      api.stop_preview();
+      return;
+    }
+    state.previewOpen = false;
+    renderLayout();
+    refreshMeta();
+  }
+
+  function onPreviewUpdate(ev) {
+    if (ev.title) document.getElementById("previewTitle").textContent = ev.title;
+    if (ev.sub) document.getElementById("previewSub").textContent = ev.sub;
+    const pauseBtn = document.getElementById("previewPauseBtn");
+    if (ev.kind === "paused") pauseBtn.textContent = "Resume";
+    else if (ev.kind === "resumed") pauseBtn.textContent = "Pause";
+    else if (["completed", "stopped", "error"].includes(ev.kind)) setPreviewRunning(false);
+  }
+
+  function togglePause() {
+    if (api) api.toggle_pause();
+  }
+
+  function stopOrBack() {
+    if (!api) return;
+    if (state.running) {
+      api.stop_typing();
+    } else {
+      api.back_to_composer().then(cp => {
+        state.running = false;
+        updateResumeUI(cp);
+        renderLayout();
+        refreshMeta();
+      });
+    }
+  }
+
+  window.__keyrUpdate = function(ev) {
+    if (ev.kind === "preview_text") {
+      const out = document.getElementById("previewOut");
+      out.textContent = ev.text;
+      out.scrollTop = out.scrollHeight;
+      return;
+    }
+    if (ev.preview) {
+      onPreviewUpdate(ev);
+      return;
+    }
+    const title = document.getElementById("pillTitle");
+    const sub = document.getElementById("pillSub");
+    const fill = document.getElementById("progressFill");
+    const ring = document.getElementById("pillRing");
+    const pauseBtn = document.getElementById("pillPauseBtn");
+    const stopBtn = document.getElementById("pillStopBtn");
+
+    if (typeof ev.pct === "number") {
+      fill.style.width = Math.max(0, Math.min(100, ev.pct)) + "%";
+    }
+
+    if (ev.kind === "countdown") {
+      ring.className = "status-ring idle";
+      title.textContent = ev.title;
+      sub.textContent = ev.sub;
+    } else if (ev.kind === "window_locked" || ev.kind === "typing") {
+      ring.className = "status-ring";
+      title.textContent = ev.title;
+      sub.textContent = ev.sub;
+    } else if (ev.kind === "typo") {
+      sub.textContent = ev.sub;
+    } else if (ev.kind === "tag_pause") {
+      ring.className = "status-ring idle";
+      title.textContent = ev.title;
+      sub.textContent = ev.sub;
+    } else if (ev.kind === "paused") {
+      ring.className = "status-ring idle";
+      pauseBtn.textContent = "Resume";
+      title.textContent = ev.title;
+      sub.textContent = ev.sub;
+    } else if (ev.kind === "resumed") {
+      ring.className = "status-ring";
+      pauseBtn.textContent = "Pause";
+      title.textContent = ev.title;
+      sub.textContent = ev.sub;
+    } else if (ev.kind === "focus_lost") {
+      ring.className = "status-ring idle";
+      pauseBtn.textContent = "Resume";
+      title.textContent = ev.title;
+      sub.textContent = ev.sub;
+    } else if (ev.kind === "completed") {
+      state.running = false;
+      ring.className = "status-ring";
+      fill.style.width = "100%";
+      pauseBtn.disabled = true;
+      stopBtn.textContent = "Done";
+      title.textContent = ev.title;
+      sub.textContent = ev.sub;
+    } else if (ev.kind === "stopped" || ev.kind === "error") {
+      state.running = false;
+      ring.className = "status-ring idle";
+      pauseBtn.disabled = true;
+      stopBtn.textContent = "Back";
+      title.textContent = ev.title;
+      sub.textContent = ev.sub;
+    }
+  };
+
+  /* ---------------- RIGHT-CLICK CONTEXT MENU ---------------- */
+  const ctxMenu = document.getElementById("ctxMenu");
+
+  document.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    if (state.running || state.previewOpen) return;
+    const editor = document.getElementById("editor");
+    savedSelection = {
+      start: typeof editor.selectionStart === "number" ? editor.selectionStart : editor.value.length,
+      end: typeof editor.selectionEnd === "number" ? editor.selectionEnd : editor.value.length,
+    };
+    const hasSel = savedSelection.end > savedSelection.start;
+    document.getElementById("ctxCut").disabled = !hasSel;
+    document.getElementById("ctxCopy").disabled = !hasSel;
+    document.getElementById("ctxStart").disabled = !editor.value.trim();
+
+    ctxMenu.classList.remove("hidden");
+    const mw = ctxMenu.offsetWidth;
+    const mh = ctxMenu.offsetHeight;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const x = Math.max(6, Math.min(e.clientX, vw - mw - 6));
+    const y = Math.max(6, Math.min(e.clientY, vh - mh - 6));
+    ctxMenu.style.left = x + "px";
+    ctxMenu.style.top = y + "px";
+  });
+
+  document.addEventListener("click", e => {
+    if (!ctxMenu.contains(e.target)) hideCtxMenu();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      hideCtxMenu();
+      closeCustomPauseModal();
+      closePersonaModal();
+    }
+  });
+
+  function hideCtxMenu() {
+    ctxMenu.classList.add("hidden");
+  }
+
+  function insertTag(tag) {
+    hideCtxMenu();
+    const editor = document.getElementById("editor");
+    const start = savedSelection.start ?? editor.value.length;
+    const end = savedSelection.end ?? start;
+    const before = editor.value.slice(0, start);
+    const after = editor.value.slice(end);
+    editor.value = before + tag + after;
+    const pos = start + tag.length;
+    editor.focus();
+    editor.setSelectionRange(pos, pos);
+    refreshMeta();
+  }
+
+  function openCustomPauseModal() {
+    hideCtxMenu();
+    const modal = document.getElementById("customPauseModal");
+    const input = document.getElementById("customPauseInput");
+    modal.classList.remove("hidden");
+    setTimeout(() => { input.focus(); input.select(); }, 20);
+  }
+
+  function closeCustomPauseModal() {
+    document.getElementById("customPauseModal").classList.add("hidden");
+  }
+
+  function confirmCustomPause() {
+    const raw = document.getElementById("customPauseInput").value.trim().toLowerCase();
+    closeCustomPauseModal();
+    if (!raw) return;
+    if (raw === "wait") {
+      insertTag("[wait]");
+      return;
+    }
+    const atom = "(?:\\d+(?:\\.\\d+)?\\s*m(?:\\s*\\d+(?:\\.\\d+)?\\s*s?)?|\\d+(?:\\.\\d+)?\\s*(?:ms|s)?)";
+    const validRe = new RegExp(`^${atom}(?:\\s*-\\s*${atom})?$`);
+    if (!validRe.test(raw)) return;
+    const cleaned = raw.replace(/\s+/g, "");
+    const hasUnit = cleaned.includes("m") || cleaned.includes("s");
+    insertTag(`[pause:${hasUnit ? cleaned : cleaned + "s"}]`);
+  }
+
+  document.getElementById("customPauseInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") confirmCustomPause();
+  });
+
+  function ctxAction(action) {
+    hideCtxMenu();
+    const editor = document.getElementById("editor");
+    if (action === "cut") {
+      const sel = editor.value.slice(savedSelection.start, savedSelection.end);
+      if (sel) {
+        navigator.clipboard?.writeText(sel).catch(() => {});
+        editor.value = editor.value.slice(0, savedSelection.start) + editor.value.slice(savedSelection.end);
+        editor.focus();
+        editor.setSelectionRange(savedSelection.start, savedSelection.start);
+        refreshMeta();
+      }
+    } else if (action === "copy") {
+      const sel = editor.value.slice(savedSelection.start, savedSelection.end);
+      if (sel) navigator.clipboard?.writeText(sel).catch(() => {});
+    } else if (action === "paste") {
+      if (api) {
+        api.paste_clipboard().then(txt => {
+          if (txt) {
+            const start = savedSelection.start ?? editor.value.length;
+            const end = savedSelection.end ?? start;
+            editor.value = editor.value.slice(0, start) + txt + editor.value.slice(end);
+            const pos = start + txt.length;
+            editor.focus();
+            editor.setSelectionRange(pos, pos);
+            refreshMeta();
+          }
+        });
+      }
+    } else if (action === "selectAll") {
+      editor.focus();
+      editor.select();
+    } else if (action === "clear") {
+      clearText();
+    } else if (action === "settings") {
+      if (state.layout === "studio") return;
+      state.settingsOpen = true;
+      renderLayout();
+      if (api) api.set_settings_open(true);
+    } else if (action === "start") {
+      startTyping();
+    }
+  }
+</script>
+</body>
+</html>
